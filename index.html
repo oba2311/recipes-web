@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#d4793b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Recipes">
+  <title>My Recipes</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --orange:  #d4793b;
+      --bg:      #fffdf7;
+      --card-bg: #ffffff;
+      --text:    #1a1a1a;
+      --muted:   #6b6b6b;
+      --border:  #e8e2d9;
+      --checked: #b0a898;
+      --radius:  12px;
+      --shadow:  0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    html { font-size: 16px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+
+    /* ── Header ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-btn {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 0 4px;
+      color: var(--orange);
+      line-height: 1;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--orange);
+      flex: 1;
+    }
+
+    .recipe-count {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* ── Search ── */
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    #search {
+      width: 100%;
+      padding: 10px 12px 10px 38px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: var(--card-bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    #search:focus { border-color: var(--orange); }
+    #search::placeholder { color: var(--muted); }
+
+    /* ── Recipe list ── */
+    #view-list { padding: 16px; }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 48px 16px;
+      font-size: 0.95rem;
+    }
+
+    /* Search result tags */
+    .match-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .match-tag {
+      background: #fff3eb;
+      color: var(--orange);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 20px;
+      border: 1px solid #f5d5be;
+    }
+
+    .recipe-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .recipe-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .recipe-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: box-shadow 0.15s, transform 0.1s;
+      box-shadow: var(--shadow);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .recipe-card:active { transform: scale(0.98); }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .card-meta {
+      display: flex;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .card-meta span::before { margin-right: 3px; }
+
+    /* ── Recipe detail ── */
+    #view-recipe {
+      display: none;
+      padding: 16px;
+      padding-bottom: 48px;
+    }
+
+    .recipe-header {
+      margin-bottom: 20px;
+    }
+
+    .recipe-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+
+    .recipe-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .meta-chip {
+      background: #fff3eb;
+      border: 1px solid #f5d5be;
+      color: var(--orange);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .source-link {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+      display: block;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .source-link:hover { color: var(--orange); }
+
+    /* ── Section headers ── */
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 24px 0 10px;
+    }
+
+    /* ── Ingredients ── */
+    .ingredients-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ingredient-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .ingredient-item.checked {
+      opacity: 0.4;
+      text-decoration: line-through;
+    }
+
+    .ingredient-check {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .ingredient-item.checked .ingredient-check {
+      background: var(--checked);
+      border-color: var(--checked);
+    }
+
+    .ingredient-amount {
+      font-weight: 700;
+      color: var(--orange);
+      min-width: 40px;
+      flex-shrink: 0;
+    }
+
+    .ingredient-name { flex: 1; }
+    .ingredient-notes { color: var(--muted); font-size: 0.85rem; }
+
+    /* ── Steps ── */
+    .steps-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 14px;
+      padding: 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .step-item.checked {
+      opacity: 0.35;
+    }
+
+    .step-num {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--orange);
+      line-height: 1;
+      flex-shrink: 0;
+      min-width: 36px;
+    }
+
+    .step-item.checked .step-num { color: var(--checked); }
+
+    .step-text {
+      font-size: 1.05rem;
+      line-height: 1.55;
+      padding-top: 4px;
+    }
+
+    /* ── Notes ── */
+    .notes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .note-item {
+      font-size: 0.9rem;
+      color: var(--muted);
+      padding: 8px 12px;
+      background: #f7f4ef;
+      border-radius: 8px;
+      line-height: 1.4;
+    }
+
+    /* ── Loading spinner ── */
+    .spinner {
+      text-align: center;
+      padding: 60px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* ── Error banner ── */
+    .error-banner {
+      background: #fff0f0;
+      border: 1px solid #fcc;
+      color: #c33;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <button class="back-btn" id="back-btn" aria-label="Back">&#8592;</button>
+    <h1 id="header-title">My Recipes</h1>
+    <span class="recipe-count" id="recipe-count"></span>
+  </div>
+  <div class="search-wrap" id="search-wrap">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="search" id="search" placeholder="Search by title or ingredient…" autocomplete="off" autocorrect="off" spellcheck="false">
+  </div>
+</header>
+
+<main>
+  <div id="view-list">
+    <div class="spinner" id="loading">Loading recipes…</div>
+    <div class="recipe-grid" id="recipe-grid" style="display:none"></div>
+    <div class="empty" id="no-results" style="display:none">No recipes found.</div>
+  </div>
+
+  <div id="view-recipe"></div>
+</main>
+
+<script>
+  // ── CONFIG — replace with your values ─────────────────────────────────────
+  const SUPABASE_URL      = 'https://kmkapfotqjdmgzzibrkw.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_LndypGAqEQF0wlpHNWRZYA_KgXsAujq';
+  // ──────────────────────────────────────────────────────────────────────────
+
+  const API = `${SUPABASE_URL}/rest/v1/recipes`;
+  const HEADERS = {
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+  };
+
+  let allRecipes = [];   // cached list-view data
+  let searchTimer = null;
+
+  // ── Fetch list ─────────────────────────────────────────────────────────────
+  async function fetchRecipes() {
+    try {
+      const res = await fetch(
+        `${API}?select=id,title,servings,total_time,ingredients&order=saved_at.desc`,
+        { headers: HEADERS }
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      allRecipes = await res.json();
+      renderList(allRecipes);
+    } catch (err) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('view-list').insertAdjacentHTML('afterbegin',
+        `<div class="error-banner">Could not load recipes: ${err.message}<br>Check your Supabase config in index.html.</div>`
+      );
+    }
+  }
+
+  // ── Render list ────────────────────────────────────────────────────────────
+  function renderList(recipes, query = '') {
+    const grid = document.getElementById('recipe-grid');
+    const loading = document.getElementById('loading');
+    const noResults = document.getElementById('no-results');
+    const count = document.getElementById('recipe-count');
+
+    loading.style.display = 'none';
+
+    if (!recipes.length) {
+      grid.style.display = 'none';
+      noResults.style.display = 'block';
+      count.textContent = '';
+      return;
+    }
+
+    noResults.style.display = 'none';
+    grid.style.display = 'grid';
+    count.textContent = `${recipes.length} recipe${recipes.length !== 1 ? 's' : ''}`;
+
+    grid.innerHTML = recipes.map(r => {
+      const matchedIngredients = query
+        ? r.ingredients
+            .map(i => i.item)
+            .filter(item => item.toLowerCase().includes(query.toLowerCase()))
+            .slice(0, 3)
+        : [];
+
+      const tagsHtml = matchedIngredients.length
+        ? `<div class="match-tags">${matchedIngredients.map(i =>
+            `<span class="match-tag">${escHtml(i)}</span>`).join('')}</div>`
+        : '';
+
+      return `
+        <div class="recipe-card" onclick="openRecipe('${r.id}')">
+          <div class="card-title">${escHtml(r.title)}</div>
+          <div class="card-meta">
+            ${r.total_time ? `<span>⏱ ${escHtml(r.total_time)}</span>` : ''}
+            ${r.servings   ? `<span>🍽 ${escHtml(r.servings)}</span>` : ''}
+          </div>
+          ${tagsHtml}
+        </div>`;
+    }).join('');
+  }
+
+  // ── Search ─────────────────────────────────────────────────────────────────
+  document.getElementById('search').addEventListener('input', e => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => doSearch(e.target.value.trim()), 150);
+  });
+
+  function doSearch(query) {
+    if (!query) {
+      renderList(allRecipes);
+      return;
+    }
+    const q = query.toLowerCase();
+    const results = allRecipes.filter(r =>
+      r.title.toLowerCase().includes(q) ||
+      r.ingredients.some(i => i.item.toLowerCase().includes(q))
+    );
+    renderList(results, query);
+  }
+
+  // ── Open recipe detail ─────────────────────────────────────────────────────
+  async function openRecipe(id) {
+    showView('recipe');
+    document.getElementById('view-recipe').innerHTML =
+      '<div class="spinner">Loading…</div>';
+
+    try {
+      const res = await fetch(
+        `${API}?id=eq.${encodeURIComponent(id)}&select=*`,
+        { headers: HEADERS }
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.length) throw new Error('Recipe not found');
+      renderRecipe(data[0]);
+    } catch (err) {
+      document.getElementById('view-recipe').innerHTML =
+        `<div class="error-banner">Could not load recipe: ${err.message}</div>`;
+    }
+  }
+
+  function renderRecipe(r) {
+    const meta = [
+      r.servings   && `<span class="meta-chip">🍽 ${escHtml(r.servings)}</span>`,
+      r.prep_time  && `<span class="meta-chip">🥣 Prep ${escHtml(r.prep_time)}</span>`,
+      r.cook_time  && `<span class="meta-chip">🔥 Cook ${escHtml(r.cook_time)}</span>`,
+      r.total_time && `<span class="meta-chip">⏱ Total ${escHtml(r.total_time)}</span>`,
+    ].filter(Boolean).join('');
+
+    const sourceHtml = r.source_url
+      ? `<a class="source-link" href="${escHtml(r.source_url)}" target="_blank" rel="noopener">▶ ${escHtml(r.source_url)}</a>`
+      : '';
+
+    const ingredientsHtml = r.ingredients.map((ing, i) => {
+      const amountUnit = [ing.amount, ing.unit].filter(Boolean).join(' ');
+      return `
+        <li class="ingredient-item" onclick="toggleCheck(this)" data-i="${i}">
+          <div class="ingredient-check"></div>
+          ${amountUnit ? `<span class="ingredient-amount">${escHtml(amountUnit)}</span>` : ''}
+          <span class="ingredient-name">
+            ${escHtml(ing.item)}
+            ${ing.notes ? `<span class="ingredient-notes"> — ${escHtml(ing.notes)}</span>` : ''}
+          </span>
+        </li>`;
+    }).join('');
+
+    const stepsHtml = r.instructions.map(s => `
+      <li class="step-item" onclick="toggleCheck(this)">
+        <span class="step-num">${s.step}</span>
+        <span class="step-text">${escHtml(s.text)}</span>
+      </li>`
+    ).join('');
+
+    const notesHtml = r.notes && r.notes.length
+      ? `<p class="section-title">Notes</p>
+         <ul class="notes-list">
+           ${r.notes.map(n => `<li class="note-item">${escHtml(n)}</li>`).join('')}
+         </ul>`
+      : '';
+
+    document.getElementById('header-title').textContent = r.title;
+    document.getElementById('view-recipe').innerHTML = `
+      <div class="recipe-header">
+        <h2 class="recipe-title">${escHtml(r.title)}</h2>
+        <div class="recipe-meta">${meta}</div>
+        ${sourceHtml}
+      </div>
+
+      <p class="section-title">Ingredients</p>
+      <ul class="ingredients-list">${ingredientsHtml}</ul>
+
+      <p class="section-title">Instructions</p>
+      <ol class="steps-list">${stepsHtml}</ol>
+
+      ${notesHtml}
+    `;
+  }
+
+  // ── Toggle step/ingredient checked state ───────────────────────────────────
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+  }
+
+  // ── View switching ─────────────────────────────────────────────────────────
+  function showView(view) {
+    const isList = view === 'list';
+    document.getElementById('view-list').style.display   = isList ? 'block' : 'none';
+    document.getElementById('view-recipe').style.display = isList ? 'none'  : 'block';
+    document.getElementById('back-btn').style.display    = isList ? 'none'  : 'inline';
+    document.getElementById('search-wrap').style.display = isList ? 'block' : 'none';
+    document.getElementById('header-title').textContent  = isList ? 'My Recipes' : '';
+    document.getElementById('recipe-count').textContent  = isList
+      ? `${allRecipes.length} recipe${allRecipes.length !== 1 ? 's' : ''}`
+      : '';
+    if (isList) window.scrollTo(0, 0);
+  }
+
+  document.getElementById('back-btn').addEventListener('click', () => showView('list'));
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ── Service Worker (offline support) ──────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  // ── Boot ───────────────────────────────────────────────────────────────────
+  fetchRecipes();
+</script>
+</body>
+</html>
