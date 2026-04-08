@@ -3,8 +3,8 @@
   "short_name": "Recipes",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fffdf7",
-  "theme_color": "#d4793b",
+  "background_color": "#111111",
+  "theme_color": "#1a1a1a",
   "icons": [
     {
       "src": "https://fav.farm/🍳",
