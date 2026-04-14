@@ -106,6 +106,34 @@
     #search:focus { border-color: var(--orange); }
     #search::placeholder { color: var(--muted); }
 
+    /* ── Filter pills ── */
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill {
+      flex: 1;
+      padding: 8px 6px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .pill.active {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #111;
+    }
+
     /* ── Recipe list ── */
     #view-list { padding: 16px; }
 
@@ -370,6 +398,11 @@
     </svg>
     <input type="search" id="search" placeholder="Search by title or ingredient…" autocomplete="off" autocorrect="off" spellcheck="false">
   </div>
+  <div class="filter-pills" id="filter-pills">
+    <button class="pill" data-cat="morning">🌅 Morning</button>
+    <button class="pill" data-cat="main">🍽 Main</button>
+    <button class="pill" data-cat="dessert">🍫 Dessert</button>
+  </div>
 </header>
 
 <main>
@@ -396,6 +429,21 @@
 
   let allRecipes = [];   // cached list-view data
   let searchTimer = null;
+  let activeFilter = null;  // 'morning' | 'main' | 'dessert' | null
+
+  // ── Category keyword matching ──────────────────────────────────────────────
+  const CAT_KEYWORDS = {
+    morning: ['oat', 'overnight', 'waffle', 'pancake', 'bread', 'roll', 'beigal', 'bagel', 'toast', 'brunch', 'breakfast', 'baked oat'],
+    main:    ['chicken', 'beef', 'tuna', 'rice', 'soup', 'burrito', 'miso', 'korean', 'wrap', 'bake', 'pulled', 'roast', 'fish', 'pork', 'steak', 'pasta', 'salad', 'צלי', 'בשר', 'חזה'],
+    dessert: ['brownie', 'cookie', 'cake', 'ice cream', 'pudding', 'chocolate', 'tiramisu', 'tartufini', "reese's", 'lava', 'cheesecake', 'strawberry disc', 'truffle', 'גלידה', 'גלידת', 'עוגה', 'עוגת'],
+  };
+
+  function getCategories(recipe) {
+    const text = (recipe.title + ' ' + (recipe.ingredients || []).map(i => i.item).join(' ')).toLowerCase();
+    return Object.keys(CAT_KEYWORDS).filter(cat =>
+      CAT_KEYWORDS[cat].some(kw => text.includes(kw))
+    );
+  }
 
   // ── Fetch list ─────────────────────────────────────────────────────────────
   async function fetchRecipes() {
@@ -463,19 +511,35 @@
   // ── Search ─────────────────────────────────────────────────────────────────
   document.getElementById('search').addEventListener('input', e => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => doSearch(e.target.value.trim()), 150);
+    searchTimer = setTimeout(applyFilters, 150);
   });
 
-  function doSearch(query) {
-    if (!query) {
-      renderList(allRecipes);
-      return;
-    }
+  // ── Filter pills ───────────────────────────────────────────────────────────
+  document.querySelectorAll('.pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      const cat = pill.dataset.cat;
+      activeFilter = activeFilter === cat ? null : cat;
+      document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.cat === activeFilter));
+      applyFilters();
+    });
+  });
+
+  function applyFilters() {
+    const query = document.getElementById('search').value.trim();
     const q = query.toLowerCase();
-    const results = allRecipes.filter(r =>
-      r.title.toLowerCase().includes(q) ||
-      r.ingredients.some(i => i.item.toLowerCase().includes(q))
-    );
+    let results = allRecipes;
+
+    if (activeFilter) {
+      results = results.filter(r => getCategories(r).includes(activeFilter));
+    }
+
+    if (q) {
+      results = results.filter(r =>
+        r.title.toLowerCase().includes(q) ||
+        r.ingredients.some(i => i.item.toLowerCase().includes(q))
+      );
+    }
+
     renderList(results, query);
   }
 
@@ -568,7 +632,8 @@
     document.getElementById('view-list').style.display   = isList ? 'block' : 'none';
     document.getElementById('view-recipe').style.display = isList ? 'none'  : 'block';
     document.getElementById('back-btn').style.display    = isList ? 'none'  : 'inline';
-    document.getElementById('search-wrap').style.display = isList ? 'block' : 'none';
+    document.getElementById('search-wrap').style.display   = isList ? 'block' : 'none';
+    document.getElementById('filter-pills').style.display  = isList ? 'flex'  : 'none';
     document.getElementById('header-title').textContent  = isList ? 'My Recipes' : '';
     document.getElementById('recipe-count').textContent  = isList
       ? `${allRecipes.length} recipe${allRecipes.length !== 1 ? 's' : ''}`
